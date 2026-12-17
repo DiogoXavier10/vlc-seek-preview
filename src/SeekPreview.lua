@@ -1,5 +1,5 @@
 function descriptor()
- return {title="Seek Preview",version="1.0.0",author="Seek Preview",shortdesc="Seek Preview",description="Hover over the timeline to preview local video.",capabilities={"input-listener"}}
+ return {title="Seek Preview",version="1.1.0",author="Seek Preview",shortdesc="Seek Preview",description="Hover over the timeline to preview local video.",capabilities={"input-listener"}}
 end
 function publish(value)
  local f=io.open(vlc.config.userdatadir().."\\SeekPreview\\current.txt","wb")
