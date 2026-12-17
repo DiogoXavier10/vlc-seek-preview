@@ -1,6 +1,18 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0" || exit /b 1
+if not exist "Build.cmd" goto package
+if not exist "dist\SeekPreview.exe" goto build
+if not exist "dist\libseekpreview_plugin.dll" goto build
+if not exist "dist\SeekPreview.lua" goto build
+goto usedist
+:build
+echo Building the plugin from source. This requires Zig 0.13.0 on PATH.
+call Build.cmd || goto buildfail
+:usedist
+cd /d "%~dp0dist" || goto buildfail
+:package
+for %%F in (SeekPreview.exe libseekpreview_plugin.dll SeekPreview.lua) do if not exist "%%F" goto incomplete
 set "root=%APPDATA%\vlc"
 if not exist "%root%\lua\extensions" mkdir "%root%\lua\extensions"
 if not exist "%root%\SeekPreview" mkdir "%root%\SeekPreview"
@@ -11,7 +23,15 @@ echo Registering the SeekPreview folder in your user VLC_PLUGIN_PATH.
 copy /y "SeekPreview.lua" "%root%\lua\extensions\" || goto fail
 echo Installed. Restart VLC and select View - Seek Preview.
 pause
-exit /b
+exit /b 0
+:buildfail
+echo Build failed. Install Zig 0.13.0 or use the extracted release ZIP.
+goto error
+:incomplete
+echo Missing release files. Extract the entire ZIP into one folder.
+goto error
 :fail
-echo Installation failed. Close VLC and try again.
+echo Installation failed. Close VLC and check the error above.
+:error
 pause
+exit /b 1
