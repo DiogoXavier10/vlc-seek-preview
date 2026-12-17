@@ -1,6 +1,6 @@
 # VLC Seek Preview
 
-Hover over the VLC timeline to see a video frame and timestamp above the seek bar. A Lua extension identifies the current file. A separate Windows helper uses VLC's decoder with audio disabled, so hovering leaves your playback position alone.
+Hover over the VLC timeline to see a video frame and timestamp above the seek bar. A Lua extension identifies the current file and loads a native VLC plugin that starts the helper directly, without opening a command window. A separate Windows helper uses VLC's decoder with audio disabled, so hovering leaves your playback position alone.
 
 ## Requirements
 
@@ -12,8 +12,8 @@ Hover over the VLC timeline to see a video frame and timestamp above the seek ba
 
 1. Get **VLC-Seek-Preview.zip** from the person distributing the release. If you have a Git checkout or a source ZIP, follow [Build from source](#build-from-source) first.
 2. Close all VLC windows. Extract the entire ZIP into a folder.
-3. Run **Install.cmd** from that folder. Keep the executable and Lua file alongside it. The installer copies both files into your Windows profile and requires no administrator privileges. The helper is unsigned, so use a trusted package or build it yourself.
-4. Open a local video in VLC. Select **View > Seek Preview** each time you start VLC.
+3. Run **Install.cmd** from that folder. Keep the EXE, DLL and Lua file alongside it. The installer copies the files into your profile and adds the SeekPreview folder to your user-level `VLC_PLUGIN_PATH`. This lets VLC and other apps using libVLC scan that folder for native modules. No administrator privileges are required. The helper and DLL are unsigned, so use a trusted package or build it yourself.
+4. Start VLC from the Windows Start menu and open a local video. Select **View > Seek Preview** each time you start VLC.
 5. Move the pointer along the seek bar. The first frame may take a moment to load.
 
 ### If the preview is missing or off by a few seconds
@@ -23,6 +23,7 @@ With VLC focused, place the pointer at the **left endpoint of the seek bar**, ha
 The helper estimates the bar position using the bottom edge of the window and equal left and right margins. Recalibrate after changing the toolbar or display scaling. To reset calibration, close VLC and remove `%APPDATA%\vlc\SeekPreview\layout.txt`.
 
 - **Missing View menu entry** - Check that `%APPDATA%\vlc\lua\extensions\SeekPreview.lua` exists and restart VLC.
+- **Launcher unavailable** - Confirm that `%APPDATA%\vlc\SeekPreview\libseekpreview_plugin.dll` exists. Sign out of Windows and back in if VLC has an old copy of the environment. This build requires VLC 3 x64.
 - **No thumbnail** - Confirm the VLC installation path above, leave fullscreen, and check for `SeekPreview.exe` in Task Manager after enabling the extension. Try toggling the extension off and on.
 - **Installer reports a locked file** - Exit VLC, wait for the helper to close, and rerun the installer.
 
@@ -32,14 +33,14 @@ Live streams, audio-only media, custom skins and fullscreen controls are unsuppo
 
 The extension writes the current local file URI to `%APPDATA%\vlc\SeekPreview\current.txt`. The path may remain there after VLC exits.
 
-To disable previews, toggle **View > Seek Preview** off. To uninstall, close VLC and delete both of these items:
+To disable previews, toggle **View > Seek Preview** off. To uninstall, close VLC. Open **Edit environment variables for your account** in Windows, edit `VLC_PLUGIN_PATH` under user variables and remove only the SeekPreview folder. Delete the variable if that was its only entry. Then delete both items below.
 
 - `%APPDATA%\vlc\lua\extensions\SeekPreview.lua`
-- `%APPDATA%\vlc\SeekPreview\` (helper, saved calibration and current file information)
+- `%APPDATA%\vlc\SeekPreview\` (launcher DLL, helper, saved calibration and current file information)
 
 ## Build from source
 
-From the repository root in PowerShell, run:
+Install Zig 0.13.0 for Windows x64 and put the directory containing `zig.exe` on PATH. The build uses its bundled Clang, dlltool and LLD to compile the native VLC 3 module. From the repository root in PowerShell, run:
 
 ```powershell
 .\Build.cmd
@@ -47,7 +48,9 @@ From the repository root in PowerShell, run:
 
 The build uses the 64-bit .NET Framework C# compiler and Windows PowerShell 5.1. It produces **dist\VLC-Seek-Preview.zip** and the unpacked files in **dist**. Run `.\dist\Install.cmd` to install locally. Distribute the ZIP to users. Generated files are excluded from Git.
 
-To smoke-test a build, open a local video, hover at several points, leave the timeline and return to the same point. Then open a second video and verify the preview changes without moving the playback position.
+Run `.\tests\Test.cmd` after building to verify that libVLC can load the DLL and start a probe without an attached console. This test sets the plugin path only for the test process and its children.
+
+To smoke-test a build, enable Seek Preview and check that no console appears. Open a local video, hover at several points, leave the timeline and return to the same point. Then open a second video and verify the preview changes without moving the playback position.
 
 ## Gitflow
 
