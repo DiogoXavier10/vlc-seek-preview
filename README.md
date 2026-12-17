@@ -46,7 +46,7 @@ Install Zig 0.13.0 for Windows x64 and put the directory containing `zig.exe` on
 .\Build.cmd
 ```
 
-The build uses the 64-bit .NET Framework C# compiler and Windows PowerShell 5.1. It produces **dist\VLC-Seek-Preview.zip** and the unpacked files in **dist**. Run `.\dist\Install.cmd` to install locally. Distribute the ZIP to users. Generated files are excluded from Git.
+The build uses the 64-bit .NET Framework C# compiler and Windows PowerShell 5.1. It produces **dist\VLC-Seek-Preview.zip** and the unpacked files in **dist**. Run `.\Install.cmd` from the repository root to install locally. It uses the existing files in `dist` or calls `Build.cmd` when they are missing. Run `.\Build.cmd` again after source changes to refresh the package. Distribute the ZIP to users. Generated files are excluded from Git.
 
 Run `.\tests\Test.cmd` after building to verify that libVLC can load the DLL and start a probe without an attached console. This test sets the plugin path only for the test process and its children.
 
