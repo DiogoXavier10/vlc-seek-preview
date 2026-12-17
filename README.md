@@ -8,13 +8,15 @@ Hover over the VLC timeline to see a video frame and timestamp above the seek ba
 - 64-bit VLC 3 installed in `C:\Program Files\VideoLAN\VLC` (tested with 3.0.23)
 - One VLC instance, a local video file and the standard windowed or maximized interface
 
-## Install or update
+## Install me
 
-1. Get **VLC-Seek-Preview.zip** from the person distributing the release. If you have a Git checkout or a source ZIP, follow [Build from source](#build-from-source) first.
+1. Download **VLC-Seek-Preview.zip** from the [latest release](https://github.com/DiogoXavier10/vlc-seek-preview/releases/latest) under **Assets**. GitHub's **Code > Download ZIP** and **Source code** archives require the [build tools](#build-from-source).
 2. Close all VLC windows. Extract the entire ZIP into a folder.
 3. Run **Install.cmd** from that folder. Keep the EXE, DLL and Lua file alongside it. The installer copies the files into your profile and adds the SeekPreview folder to your user-level `VLC_PLUGIN_PATH`. This lets VLC and other apps using libVLC scan that folder for native modules. No administrator privileges are required. The helper and DLL are unsigned, so use a trusted package or build it yourself.
 4. Start VLC from the Windows Start menu and open a local video. Select **View > Seek Preview** each time you start VLC.
 5. Move the pointer along the seek bar. The first frame may take a moment to load.
+
+To update, repeat the same steps. The installer opens a command window once. Activating the plugin in VLC should be silent.
 
 ### If the preview is missing or off by a few seconds
 
@@ -52,6 +54,19 @@ Run `.\tests\Test.cmd` after building to verify that libVLC can load the DLL and
 
 To smoke-test a build, enable Seek Preview and check that no console appears. Open a local video, hover at several points, leave the timeline and return to the same point. Then open a second video and verify the preview changes without moving the playback position.
 
+## Where to make changes
+
+| File | What it controls |
+| --- | --- |
+| `src/SeekPreview.lua` | View menu entry, active media URI and plugin activation |
+| `src/launcher.c` and `src/kernel32.def` | VLC 3 module registration and silent Windows launch |
+| `src/SeekPreview.cs` | Timeline detection, calibration, frame decoding and thumbnail display |
+| `Build.cmd` and `Install.cmd` | Packaging and per-user installation |
+
 ## Gitflow
 
 `main` holds released code. Start `feature/*` branches from `develop` and merge them back with `--no-ff`. Cut `release/*` from `develop`, merge into `main`, tag the release as `vX.Y.Z`, and merge back into `develop`. Start urgent fixes on `hotfix/*` from `main` and merge into both long-lived branches.
+
+## License
+
+[MIT](LICENSE)
