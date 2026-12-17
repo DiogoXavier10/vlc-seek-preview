@@ -19,6 +19,7 @@ zig dlltool -m i386:x86-64 -d src\kernel32.def -l build\kernel32.lib || exit /b 
 zig lld-link /dll /noentry /nodefaultlib build\launcher.obj build\kernel32.lib /implib:build\launcher.lib /out:dist\libseekpreview_plugin.dll || exit /b 1
 copy /y src\SeekPreview.lua dist\ >nul || exit /b 1
 copy /y Install.cmd dist\ >nul || exit /b 1
+copy /y LICENSE dist\ >nul || exit /b 1
 copy /y README.md dist\ >nul || exit /b 1
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $env:PSModulePath=$PSHOME+'\Modules'; Compress-Archive -Path dist\SeekPreview.exe,dist\libseekpreview_plugin.dll,dist\SeekPreview.lua,dist\Install.cmd,dist\README.md -DestinationPath dist\VLC-Seek-Preview.zip -Force" || exit /b 1
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $env:PSModulePath=$PSHOME+'\Modules'; Compress-Archive -Path dist\SeekPreview.exe,dist\libseekpreview_plugin.dll,dist\SeekPreview.lua,dist\Install.cmd,dist\README.md,dist\LICENSE -DestinationPath dist\VLC-Seek-Preview.zip -Force" || exit /b 1
 echo Built dist\VLC-Seek-Preview.zip
