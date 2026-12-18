@@ -14,7 +14,7 @@ Hover over the VLC timeline to see a video frame and timestamp above the seek ba
 2. Close all VLC windows. Extract the entire ZIP into a folder.
 3. Run **Install.cmd** from that folder. Keep the EXE, DLL and both Lua files alongside it. The installer copies the files into your profile and adds the SeekPreview folder to your user-level `VLC_PLUGIN_PATH`. This lets VLC and other apps using libVLC scan that folder for native modules. No administrator privileges are required. The helper and DLL are unsigned, so use a trusted package or build it yourself.
 4. Start VLC from the Windows Start menu and open a local video. Previews start enabled. Use **View > Toggle Seek Preview** to switch them off or back on. VLC remembers your last choice across restarts. Look for an ON or OFF message over the video instead of a menu checkmark.
-5. Move the pointer along the seek bar. The first frame may take a moment to load.
+5. Move the pointer along the seek bar. The decoder opens on first hover and closes after three seconds away from the bar. The first preview after a pause may take a moment to load.
 
 The installer adds `luaintf{intf=SeekPreviewStartup}` to VLC's `extraintf` setting and saves an initial backup in `%APPDATA%\vlc\SeekPreview\vlcrc.before-startup` if a configuration exists. The startup script runs only inside VLC and saves your preference in `enabled.txt`. Rerun the installer if you reset VLC preferences.
 
@@ -56,7 +56,7 @@ Install Zig 0.13.0 for Windows x64 and put the directory containing `zig.exe` on
 .\Build.cmd
 ```
 
-The build uses the 64-bit .NET Framework C# compiler and Windows PowerShell 5.1. It produces **dist\VLC-Seek-Preview.zip** and the unpacked files in **dist**. Run `.\Install.cmd` from the repository root to install locally. It uses the existing files in `dist` or calls `Build.cmd` when they are missing. Run `.\Build.cmd` again after source changes to refresh the package. Distribute the ZIP to users. Generated files are excluded from Git.
+The build uses the 64-bit .NET Framework C# compiler and Windows PowerShell 5.1. It produces **dist\VLC-Seek-Preview.zip** and the unpacked files in **dist**. Run `.\Install.cmd` from the repository root to install locally. It uses the existing files in `dist` or calls `Build.cmd` when they are missing or the packaged installer differs from the checkout. Run `.\Build.cmd` again after source changes to refresh the package. Distribute the ZIP to users. Generated files are excluded from Git.
 
 Run `.\tests\Test.cmd` after building to verify that libVLC can load the DLL and start a probe without an attached console. This test sets the plugin path only for the test process and its children.
 

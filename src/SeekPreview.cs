@@ -39,10 +39,15 @@ class Preview:Form {
  static volatile bool fresh; static Display display=delegate {if(!fresh)return;fresh=false;lock(pixels) Marshal.Copy(mem,pixels,0,pixels.Length);ready.Set();};
  static long length;
  static double ratio;
- static bool OpenVideo(string uri){
+ static void CloseVideo(){
   if(player!=P.Zero){libvlc_media_player_stop(player);libvlc_media_player_release(player);player=P.Zero;}
   length=0;
+ }
+ static bool OpenVideo(string uri,bool interactive=false){
+  CloseVideo();
   if(!uri.StartsWith("file:///"))return false;
+  if(vlc==P.Zero)vlc=libvlc_new(0,P.Zero);
+  if(vlc==P.Zero)return false;
   P media=libvlc_media_new_location(vlc,uri);
   if(media==P.Zero)return false;
   foreach(string opt in new[]{"no-audio","no-spu","no-video-title-show","avcodec-hw=none","no-input-fast-seek"})libvlc_media_add_option(media,":"+opt);
@@ -51,7 +56,7 @@ class Preview:Form {
   libvlc_video_set_callbacks(player,grab,P.Zero,display,P.Zero);
   libvlc_video_set_format(player,"RV32",320,180,1280);
   ready.Reset();
-  if(libvlc_media_player_play(player)!=0||!ready.WaitOne(5000))return false;
+  if(libvlc_media_player_play(player)!=0||!WaitForFrame(interactive?uri:null,5000))return false;
   libvlc_media_player_set_pause(player,1);
   Thread.Sleep(80);
   int w,h;libvlc_video_get_size(player,0,out w,out h);
@@ -59,9 +64,16 @@ class Preview:Form {
   for(int i=0;i<15&&length<=0;i++){length=libvlc_media_player_get_length(player);if(length<=0)Thread.Sleep(50);}
   return length>0;
  }
- static Bitmap Seek(long t){
+ static bool WaitForFrame(string uri,int timeout){
+  for(int elapsed=0;elapsed<timeout;elapsed+=50){
+   if(uri!=null && (source!=uri || target<0))return false;
+   if(ready.WaitOne(50))return true;
+  }
+  return false;
+ }
+ static Bitmap Seek(long t,string uri=null){
   libvlc_media_player_set_time(player,t);libvlc_media_player_set_pause(player,0);Thread.Sleep(35);ready.Reset();
-  bool ok=ready.WaitOne(1600);libvlc_media_player_set_pause(player,1);if(!ok)return null;
+  bool ok=WaitForFrame(uri,1600);libvlc_media_player_set_pause(player,1);if(!ok)return null;
   Bitmap b=new Bitmap(320,180,PixelFormat.Format32bppRgb);
   var bits=b.LockBits(new Rectangle(0,0,320,180),ImageLockMode.WriteOnly,b.PixelFormat);
   lock(pixels) Marshal.Copy(pixels,0,bits.Scan0,pixels.Length);
@@ -86,23 +98,30 @@ class Preview:Form {
  }
  void Decode(){
   string last="";int pos=-1,shown=-1,failures=0;
-  long retry=0;
+  long retry=0, idleSince=-1;
   while(true){
    Thread.Sleep(20);
    string s=source;
-   if(s!=last){last=s;pos=-1;failures=0;retry=0;OpenVideo(s);}
+   if(s!=last){last=s;pos=-1;failures=0;retry=0;CloseVideo();}
    int id=visit,x=target;
-   if(x<0||!s.StartsWith("file:///"))continue;
+   if(x<0||!s.StartsWith("file:///")){
+    if(idleSince<0)idleSince=clock.ElapsedMilliseconds;
+    if(player!=P.Zero && clock.ElapsedMilliseconds-idleSince>=3000)CloseVideo();
+    Thread.Sleep(40);
+    continue;
+   }
+   idleSince=-1;
    if(length<=0){
     if(clock.ElapsedMilliseconds<retry)continue;
-    if(!OpenVideo(s)){retry=clock.ElapsedMilliseconds+1500;continue;}
+    if(!OpenVideo(s,true)){CloseVideo();if(target>=0 && source==s && id==visit)retry=clock.ElapsedMilliseconds+1500;continue;}
     failures=0;pos=-1;continue;
    }
    if(x==pos&&shown==id)continue;
    long t=Math.Min(Math.Max(0,length-400),length*x/10000);
-   Bitmap b=Seek(t);
+   Bitmap b=Seek(t,s);
    if(b==null){
-    if(++failures>=2){length=0;retry=clock.ElapsedMilliseconds+200;}
+    if(target<0 || source!=s)continue;
+    if(++failures>=2){CloseVideo();retry=clock.ElapsedMilliseconds+200;}
     continue;
    }
    failures=0;pos=x;shown=id;double aspect=ratio;
@@ -187,7 +206,7 @@ class Preview:Form {
   bool first;using(var mutex=new Mutex(true,"Local\\VLCSeekPreview",out first)){
    if(!first)return;
    SetDllDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),@"VideoLAN\VLC"));
-   vlc=libvlc_new(0,P.Zero);if(vlc==P.Zero)return;
+
    if(args.Length>0){
     if(!OpenVideo(new Uri(Path.GetFullPath(args[0])).AbsoluteUri))Environment.Exit(2);
     foreach(int t in new[]{1000,5000,2000})using(var b=Seek(t)){if(b==null)Environment.Exit(3);Console.WriteLine("{0} {1} {2}",length,t,b.GetPixel(0,0));}
