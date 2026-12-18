@@ -1,6 +1,6 @@
 -- VLC calls trigger only for an explicit menu action, never on shutdown.
 function descriptor()
- return {title="Toggle Seek Preview",version="1.2.0",author="Seek Preview",
+ return {title="Toggle Seek Preview",version="1.2.1",author="Seek Preview",
   shortdesc="Toggle Seek Preview",description="Remember previews across VLC restarts.",
   capabilities={"trigger"}}
 end

@@ -1,7 +1,13 @@
 @echo off
 setlocal
 cd /d "%~dp0" || exit /b 1
+echo VLC Seek Preview 1.2.1
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "if(Get-Process -Name vlc,SeekPreview -ErrorAction SilentlyContinue){exit 1}; exit 0"
+if errorlevel 1 goto busy
 if not exist "Build.cmd" goto package
+if not exist "dist\Install.cmd" goto build
+"%SystemRoot%\System32\fc.exe" /b "Install.cmd" "dist\Install.cmd" >nul
+if errorlevel 1 goto build
 if not exist "dist\SeekPreview.exe" goto build
 if not exist "dist\libseekpreview_plugin.dll" goto build
 if not exist "dist\SeekPreview.lua" goto build
@@ -29,6 +35,9 @@ copy /y "SeekPreview.lua" "%root%\lua\extensions\" || goto fail
 echo Installed. Restart VLC. View - Toggle Seek Preview remembers your choice.
 pause
 exit /b 0
+:busy
+echo Close VLC and wait for Seek Preview to exit, then run Install.cmd again.
+goto error
 :buildfail
 echo Build failed. Install Zig 0.13.0 or use the extracted release ZIP.
 goto error
