@@ -179,6 +179,10 @@ class Preview:Form {
   new Thread(Decode){IsBackground=true}.Start();
  }
  [STAThread] static void Main(string[] args){
+  if(args.Length==1 && (args[0]=="--install-startup" || args[0]=="--remove-startup")){
+   if(Process.GetProcessesByName("vlc").Length!=0)Environment.Exit(2);
+   Environment.Exit(Startup.Apply(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"vlc"),args[0]=="--install-startup"));
+  }
   SetProcessDPIAware();
   bool first;using(var mutex=new Mutex(true,"Local\\VLCSeekPreview",out first)){
    if(!first)return;
@@ -194,7 +198,3 @@ class Preview:Form {
   }
  }
 }
-
-
-
-
